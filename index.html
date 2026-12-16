@@ -1,230 +1,71 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<title>Mini Platformer - Vollversion</title>
+<meta charset="utf-8">
+<title>Golden Gate Flug</title>
+<meta name="claude:search" content="3D-Flugsimulator im Browser im Stil von GeoFS: Man fliegt ein Propellerflugzeug über die Bucht von San Francisco, um die Golden Gate Bridge, Marin Headlands, die Stadt und Alcatraz. Wählbar für PC (Tastatur) oder iPad (Touch). Ähnlich wie Microsoft Flight Simulator, aber als kleiner Arcade-Flugsimulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-  body { margin:0; background:#1a1a2e; display:flex; flex-direction:column; justify-content:center; align-items:center; height:100vh; font-family:sans-serif; color:white; }
-  #game { border:3px solid white; background:#87CEEB; }
-  #hud { display:flex; gap:25px; font-size:18px; font-weight:bold; margin-bottom:10px; }
-  button { padding:10px 20px; font-size:16px; cursor:pointer; border:none; border-radius:8px; background:#ff4757; color:white; }
+:root{--bg:#0d1218;--ink:#1d1b18;--panel:rgba(255,251,243,.9);--mute:#5d574d;--accent:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f3ede2;--panel:rgba(18,22,28,.86);--mute:#b2aa9b;--accent:#ea6a58}}
+:root[data-theme="dark"]{--ink:#f3ede2;--panel:rgba(18,22,28,.86);--mute:#b2aa9b;--accent:#ea6a58}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);touch-action:none;position:fixed;width:100%}
+canvas{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;z-index:0}
+#hud{position:fixed;left:calc(16px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));background:var(--panel);padding:10px 14px;border-radius:6px;display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:13px;color:var(--mute);pointer-events:none;z-index:5}
+#hud b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums;display:inline-block;min-width:3.2ch;text-align:right}
+#warn{position:fixed;top:22%;left:50%;transform:translateX(-50%);font-weight:800;font-size:26px;color:#fff;background:rgba(200,40,30,.85);padding:6px 16px;border-radius:6px;display:none;z-index:6;pointer-events:none}
+#dbg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:11px;color:#fff;background:rgba(0,0,0,.5);padding:3px 9px;border-radius:4px;pointer-events:none;max-width:90%;z-index:5}
+#dbg:empty,#hint:empty{display:none}
+#hint{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--panel);color:var(--mute);font-size:12px;padding:8px 12px;border-radius:6px;line-height:1.5;z-index:5;pointer-events:none;text-align:right}
+.btn{position:fixed;display:none;align-items:center;justify-content:center;background:var(--panel);color:var(--ink);font-weight:700;font-size:14px;border:2px solid var(--accent);touch-action:none;z-index:5;border-radius:8px;padding:10px 14px}
+body.touch .btn,body.touch #thr{display:flex}
+#cam{top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px))}
+#mn{top:calc(14px + env(safe-area-inset-top,0px));right:calc(110px + env(safe-area-inset-right,0px))}
+#rs{top:calc(14px + env(safe-area-inset-top,0px));right:calc(190px + env(safe-area-inset-right,0px))}
+#rl,#rr{bottom:calc(24px + env(safe-area-inset-bottom,0px));width:64px;height:64px;border-radius:50%;padding:0;font-size:22px}
+#rl{left:calc(50% - 76px)}#rr{left:calc(50% + 12px)}
+#thr{position:fixed;display:none;left:calc(22px + env(safe-area-inset-left,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:56px;height:40vh;background:var(--panel);border:2px solid var(--accent);border-radius:10px;z-index:5;touch-action:none;overflow:hidden;align-items:flex-end}
+#thf{display:block;width:100%;height:60%;background:var(--accent);opacity:.85}
+#thr span{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:11px;font-weight:700;color:var(--ink)}
+.ring{position:fixed;width:130px;height:130px;border-radius:50%;border:2px solid var(--accent);background:rgba(128,128,128,.18);display:none;pointer-events:none;z-index:5}
+#knob{position:absolute;left:41px;top:41px;width:48px;height:48px;border-radius:50%;background:var(--accent)}
+#crash{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);font-weight:800;font-size:24px;background:var(--panel);padding:18px 26px;border-radius:8px;display:none;z-index:7;text-align:center}
+#start{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.45);z-index:10}
+.card{background:var(--panel);padding:26px 30px;max-width:440px;border-radius:8px;margin:16px}
+h1{margin:0 0 6px;font-size:26px;letter-spacing:-.01em}
+.card p{margin:0 0 6px;color:var(--mute);line-height:1.5}
+button{font:inherit;font-weight:700;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer}
+.choice{display:block;width:100%;text-align:left;padding:14px 16px;margin-top:12px}
+.choice small{display:block;font-weight:400;margin-top:4px;line-height:1.45;font-size:13px}
+.choice.rec{outline:3px solid var(--ink);outline-offset:2px}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#err{color:var(--accent);margin:12px 0 0}
+#map{position:fixed;left:auto;bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));width:200px;height:115px;border-radius:8px;border:2px solid var(--accent);z-index:5;pointer-events:none}
+#lv{top:calc(14px + env(safe-area-inset-top,0px));right:calc(270px + env(safe-area-inset-right,0px))}
+#tu{right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:96px;height:96px;border-radius:50%;padding:0;font-size:17px;background:var(--accent);color:#fff}
+#vig{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(ellipse at center,transparent 50%,rgba(255,200,120,.08) 64%,rgba(30,20,10,.6) 100%)}
+#acs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ac{padding:10px 6px;text-align:center;background:transparent;color:var(--ink);border:2px solid var(--accent)}.ac small{display:block;font-weight:400;font-size:11px;margin-top:2px}.ac.sel{background:var(--accent);color:#fff}
+.opt{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.tod,.wx{padding:8px 4px;background:transparent;color:var(--ink);border:2px solid var(--accent)}.tod.sel,.wx.sel{background:var(--accent);color:#fff}.card{max-height:92vh;overflow:auto;touch-action:pan-y}
 </style>
 </head>
 <body>
-<div id="hud">
-  <span>❤️ Leben: <span id="lives">3</span></span>
-  <span>🪙 Münzen: <span id="score">0</span></span>
-  <span>🎯 Level: <span id="level">1</span></span>
-</div>
-<canvas id="game" width="800" height="450"></canvas>
-<p>Pfeiltasten / A,D = Laufen | Leertaste / W = Springen (2x = Double-Jump) | Gegner von oben besiegen!</p>
-<button onclick="resetGame()" id="restartBtn" style="display:none">Nochmal spielen</button>
-
-<script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-
-let player, coins, enemies, platforms, goal, level, lives, score, camX, keys, jumps, gameState;
-
-function createLevel(lvl) {
-  if (lvl === 1) {
-    platforms = [
-      {x:0, y:410, w:1200, h:40},
-      {x:200, y:330, w:120, h:20}, {x:380, y:260, w:120, h:20},
-      {x:580, y:320, w:120, h:20}, {x:750, y:240, w:120, h:20},
-      {x:950, y:320, w:200, h:20}, {x:1250, y:250, w:120, h:20},
-      {x:1450, y:330, w:300, h:20}, {x:1800, y:410, w:800, h:40},
-    ];
-    coins = [
-      {x:240, y:290, taken:false}, {x:430, y:220, taken:false},
-      {x:620, y:280, taken:false}, {x:800, y:200, taken:false},
-      {x:1020, y:280, taken:false}, {x:1300, y:210, taken:false},
-      {x:1550, y:290, taken:false},
-    ];
-    enemies = [
-      {x:600, y:370, w:30, h:30, vx:1.2, min:580, max:700, alive:true},
-      {x:1100, y:370, w:30, h:30, vx:-1.5, min:950, max:1150, alive:true},
-      {x:1900, y:370, w:30, h:30, vx:1.8, min:1800, max:2100, alive:true},
-    ];
-    goal = {x:2450, y:330, w:40, h:80};
-  } else {
-    // LEVEL 2 - schwerer, mehr Lücken, mehr Gegner
-    platforms = [
-      {x:0, y:410, w:600, h:40},
-      {x:700, y:350, w:100, h:20}, {x:900, y:280, w:100, h:20},
-      {x:1100, y:350, w:100, h:20}, {x:1350, y:260, w:150, h:20},
-      {x:1650, y:340, w:100, h:20}, {x:1850, y:270, w:100, h:20},
-      {x:2050, y:410, w:900, h:40}, {x:2300, y:320, w:120, h:20},
-    ];
-    coins = [
-      {x:750, y:310, taken:false}, {x:950, y:240, taken:false},
-      {x:1150, y:310, taken:false}, {x:1400, y:220, taken:false},
-      {x:1700, y:300, taken:false}, {x:1900, y:230, taken:false},
-      {x:2200, y:370, taken:false}, {x:2350, y:280, taken:false},
-    ];
-    enemies = [
-      {x:300, y:370, w:30, h:30, vx:2, min:100, max:500, alive:true},
-      {x:2100, y:370, w:30, h:30, vx:2.2, min:2050, max:2400, alive:true},
-      {x:2300, y:370, w:30, h:30, vx:-2, min:2050, max:2400, alive:true},
-      {x:2600, y:370, w:30, h:30, vx:1.5, min:2400, max:2900, alive:true},
-    ];
-    goal = {x:2850, y:330, w:40, h:80};
-  }
-  player = { x: 50, y: 300, w: 30, h: 40, vx: 0, vy: 0, onGround: false };
-  camX = 0; jumps = 0;
-  document.getElementById('level').textContent = level;
-}
-
-function resetGame() {
-  level = 1; lives = 3; score = 0; gameState = 'playing';
-  document.getElementById('lives').textContent = lives;
-  document.getElementById('score').textContent = score;
-  document.getElementById('restartBtn').style.display = 'none';
-  createLevel(1);
-}
-
-keys = {};
-document.addEventListener('keydown', e => {
-  if ((e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW') && !keys[e.code]) {
-    // Double Jump Logik
-    if (gameState==='playing' && jumps < 2) {
-      player.vy = -12.5;
-      jumps++;
-      player.onGround = false;
-    }
-  }
-  keys[e.code] = true;
-  if(e.code==='Space') e.preventDefault();
-});
-document.addEventListener('keyup', e => keys[e.code] = false);
-
-function hurtPlayer() {
-  lives--;
-  document.getElementById('lives').textContent = lives;
-  if (lives <= 0) {
-    gameState = 'gameover';
-    document.getElementById('restartBtn').style.display = 'block';
-  } else {
-    player.x = 50; player.y = 300; player.vy = 0;
-    camX = 0;
-  }
-}
-
-function update() {
-  if (gameState !== 'playing') return;
-  player.vx = 0;
-  if (keys['ArrowLeft'] || keys['KeyA']) player.vx = -5;
-  if (keys['ArrowRight'] || keys['KeyD']) player.vx = 5;
-
-  player.vy += 0.6;
-  player.x += player.vx;
-  player.y += player.vy;
-  let wasGround = player.onGround;
-  player.onGround = false;
-
-  for (let p of platforms) {
-    if (player.x < p.x + p.w && player.x + player.w > p.x &&
-        player.y < p.y + p.h && player.y + player.h > p.y) {
-      if (player.vy > 0 && player.y + player.h - player.vy <= p.y + 8) {
-        player.y = p.y - player.h; player.vy = 0; player.onGround = true;
-      }
-    }
-  }
-  if (player.onGround) jumps = 0;
-
-  // Münzen
-  for (let c of coins) {
-    if (!c.taken && Math.abs(player.x+15 - c.x) < 25 && Math.abs(player.y+20 - c.y) < 30) {
-      c.taken = true; score++;
-      document.getElementById('score').textContent = score;
-    }
-  }
-
-  // Gegner
-  for (let e of enemies) {
-    if (!e.alive) continue;
-    e.x += e.vx;
-    if (e.x < e.min || e.x > e.max) e.vx *= -1;
-    // Kollision Spieler <-> Gegner
-    if (player.x < e.x + e.w && player.x + player.w > e.x &&
-        player.y < e.y + e.h && player.y + player.h > e.y) {
-      // Von oben? -> Gegner besiegt
-      if (player.vy > 0 && player.y + player.h - player.vy <= e.y + 10) {
-        e.alive = false; player.vy = -10; score += 2;
-        document.getElementById('score').textContent = score;
-      } else {
-        hurtPlayer();
-        return;
-      }
-    }
-  }
-
-  // Ziel erreicht?
-  if (player.x < goal.x + goal.w && player.x + player.w > goal.x &&
-      player.y < goal.y + goal.h && player.y + player.h > goal.y) {
-    if (level === 1) { level = 2; createLevel(2); }
-    else { gameState = 'win'; document.getElementById('restartBtn').style.display='block'; }
-  }
-
-  if (player.y > 600) hurtPlayer();
-  camX = Math.max(0, player.x - 300);
-}
-
-function draw() {
-  ctx.clearRect(0,0,800,450);
-  if (gameState === 'gameover') {
-    ctx.fillStyle = 'black'; ctx.fillRect(0,0,800,450);
-    ctx.fillStyle = 'red'; ctx.font = '50px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('GAME OVER', 400, 200);
-    ctx.fillStyle = 'white'; ctx.font = '20px sans-serif';
-    ctx.fillText('Münzen: ' + score, 400, 250);
-    return;
-  }
-  if (gameState === 'win') {
-    ctx.fillStyle = '#2ed573'; ctx.fillRect(0,0,800,450);
-    ctx.fillStyle = 'white'; ctx.font = '50px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('GEWONNEN!', 400, 200);
-    ctx.font = '20px sans-serif';
-    ctx.fillText('Du hast alle Level geschafft! Münzen: ' + score, 400, 250);
-    return;
-  }
-
-  ctx.save(); ctx.translate(-camX, 0);
-  // Hintergrund Wolken
-  ctx.fillStyle = 'white';
-  for(let i=0;i<10;i++){ ctx.beginPath(); ctx.arc(i*300+50, 70, 25, 0, Math.PI*2); ctx.fill(); }
-
-  ctx.fillStyle = '#2ed573';
-  for (let p of platforms) { ctx.fillRect(p.x, p.y, p.w, p.h); ctx.fillStyle='#7bed9f'; ctx.fillRect(p.x,p.y,p.w,8); ctx.fillStyle='#2ed573'; }
-
-  ctx.fillStyle = 'gold';
-  for (let c of coins) if(!c.taken){ ctx.beginPath(); ctx.arc(c.x, c.y, 12, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle='orange'; ctx.stroke(); }
-
-  // Gegner - rot mit Augen
-  for (let e of enemies) if(e.alive){
-    ctx.fillStyle = '#e84118'; ctx.fillRect(e.x, e.y, e.w, e.h);
-    ctx.fillStyle='white'; ctx.fillRect(e.x+5, e.y+5, 7,7); ctx.fillRect(e.x+18, e.y+5, 7,7);
-    ctx.fillStyle='black'; ctx.fillRect(e.x+7, e.y+7, 3,3); ctx.fillRect(e.x+20, e.y+7, 3,3);
-  }
-
-  // Ziel Flagge
-  ctx.fillStyle = '#57606f'; ctx.fillRect(goal.x, goal.y-40, 5, 120);
-  ctx.fillStyle = level===1 ? 'yellow' : '#00ff00'; ctx.fillRect(goal.x+5, goal.y-40, 35, 25);
-  ctx.fillStyle = 'black'; ctx.font='14px sans-serif'; ctx.fillText('ZIEL', goal.x+8, goal.y-22);
-
-  // Spieler
-  ctx.fillStyle = '#ff4757'; ctx.fillRect(player.x, player.y, player.w, player.h);
-  ctx.fillStyle='white'; ctx.fillRect(player.x+18, player.y+8, 8,8);
-  ctx.fillStyle='black'; ctx.fillRect(player.x+21, player.y+10, 4,4);
-  // Double Jump Anzeige
-  if (jumps===1){ ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.font='12px sans-serif'; ctx.fillText('x2 bereit!', player.x-5, player.y-5); }
-
-  ctx.restore();
-}
-
-resetGame();
-function loop(){ update(); draw(); requestAnimationFrame(loop); }
-loop();
-</script>
+<div id="hud"><span>Tempo</span><span><b id="spd">0</b> km/h</span><span>Höhe</span><span><b id="alt">0</b> m</span><span>Kurs</span><span><b id="hdg">0</b>°</span><span>Steigen</span><span><b id="vs">0</b> m/s</span><span>Gas</span><span><b id="thv">0</b> %</span><span>Nick</span><span><b id="pit">0</b>°</span><span>Neigung</span><span><b id="bnk">0</b>°</span><span>Brücke</span><span><b id="brg">0</b> km</span><span>Turbo</span><span><b id="nit">100</b> %</span></div>
+<div id="vig"></div>
+<canvas id="map" width="200" height="115"></canvas>
+<div id="warn">ÜBERZIEHEN</div><div id="crash"></div><div id="dbg"></div><div id="hint"></div>
+<div id="stick" class="ring"><i id="knob"></i></div>
+<div id="thr"><span>GAS</span><i id="thf"></i></div>
+<div id="tu" class="btn">Turbo</div><div id="lv" class="btn">Gerade</div><div id="rs" class="btn">Neustart</div><div id="mn" class="btn">Menü</div><div id="cam" class="btn">Kamera</div><div id="rl" class="btn">◀</div><div id="rr" class="btn">▶</div>
+<div id="start"><div class="card">
+<h1>Golden Gate Flug</h1>
+<p>Fliege eine kleine Propellermaschine über die Bucht von San Francisco: unter und über der Golden Gate Bridge, an den Marin Headlands vorbei bis nach Alcatraz. Auf welchem Gerät spielst du?</p>
+<p><b>Flugzeug</b></p><div id="acs"><button class="ac sel" data-i="0">Propeller<small>wendig</small></button><button class="ac" data-i="1">Jet<small>extrem schnell</small></button><button class="ac" data-i="2">Passagier<small>groß, träge</small></button></div><p style="margin-top:12px"><b>Tageszeit</b></p><div class="opt"><button class="tod" data-h="6.8">Morgen</button><button class="tod" data-h="12.5">Mittag</button><button class="tod sel" data-h="17.4">Abend</button><button class="tod" data-h="22.5">Nacht</button></div><p style="margin-top:12px"><b>Wetter</b></p><div class="opt"><button class="wx sel" data-w="clear">Klar</button><button class="wx" data-w="cloudy">Wolkig</button><button class="wx" data-w="fog">Nebel</button></div><p style="margin-top:12px"><b>Gerät</b></p>
+<button class="choice" id="pc">PC<small>W / S: Nase hoch / runter (lange halten = Looping). A / D: zur Seite lenken. Q / E: Flugzeug rollen (Tricks). Leertaste: Flügel gerade. Shift: Turbo. R / F: Gas mehr / weniger. C: Kamera. N: Neustart. Esc: Menü.</small></button>
+<button class="choice" id="pad">iPad (Touch)<small>Rechts ziehen: hoch = Nase hoch, runter = Nase runter, seitlich = lenken. ◀ ▶ unten rollen das Flugzeug. „Gerade“ stellt die Flügel waagerecht. Links: Gas-Regler. Unten rechts: Turbo (halten). Unten: Rolltasten. Oben rechts: Kamera, Menü, Neustart.</small></button>
+<p id="err"></p></div></div>
+<script src="lib/three.min.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
